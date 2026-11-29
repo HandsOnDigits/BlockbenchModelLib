@@ -120,13 +120,49 @@ public final class BlockbenchModelInstance implements AutoCloseable {
      * Renders this model instance.
      *
      * Static rendering uses the original flat geometry path.
-     * Playing, paused, and finished animations use hierarchical geometry.
+     *
+     * Suitable for item models, entity models, and callers that do not
+     * require per-vertex world lighting.
      */
     public void render(
         PoseStack poseStack,
         MultiBufferSource buffers,
         int packedLight,
         int packedOverlay
+    ) {
+        renderInternal(poseStack, buffers, packedLight, packedOverlay, null);
+    }
+
+    /**
+     * Renders this model instance using world-aware per-vertex lighting.
+     *
+     * Suitable for block entity models and other world-rendered models.
+     */
+    public void render(
+        PoseStack poseStack,
+        MultiBufferSource buffers,
+        int packedLight,
+        int packedOverlay,
+        ModelLightingContext lightingContext
+    ) {
+        renderInternal(
+            poseStack,
+            buffers,
+            packedLight,
+            packedOverlay,
+            Objects.requireNonNull(
+                lightingContext,
+                "Lighting context cannot be null."
+            )
+        );
+    }
+
+    private void renderInternal(
+        PoseStack poseStack,
+        MultiBufferSource buffers,
+        int packedLight,
+        int packedOverlay,
+        ModelLightingContext lightingContext
     ) {
         ensureOpen();
 
@@ -147,7 +183,8 @@ public final class BlockbenchModelInstance implements AutoCloseable {
             doubleSided,
             animations,
             packedLight,
-            packedOverlay
+            packedOverlay,
+            lightingContext
         );
     }
 

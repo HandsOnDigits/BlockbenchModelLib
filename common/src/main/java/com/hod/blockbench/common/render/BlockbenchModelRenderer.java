@@ -22,9 +22,6 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class BlockbenchModelRenderer {
 
-    /**
-     * Blockbench model coordinates use 16 units per Minecraft block.
-     */
     public static final float BLOCKBENCH_UNITS_PER_BLOCK = 16.0f;
 
     private BlockbenchModelRenderer() {}
@@ -84,27 +81,20 @@ public final class BlockbenchModelRenderer {
         int packedLight,
         int packedOverlay
     ) {
-        Objects.requireNonNull(geometry, "Geometry cannot be null.");
-        Objects.requireNonNull(poseStack, "PoseStack cannot be null.");
-        Objects.requireNonNull(textures, "Textures cannot be null.");
-        Objects.requireNonNull(buffers, "Buffer source cannot be null.");
-        Objects.requireNonNull(
-            renderTypes,
-            "Render type factory cannot be null."
-        );
+        Objects.requireNonNull(geometry);
+        Objects.requireNonNull(poseStack);
+        Objects.requireNonNull(textures);
+        Objects.requireNonNull(buffers);
+        Objects.requireNonNull(renderTypes);
 
         Map<Integer, VertexConsumer> consumers = new HashMap<>();
 
         IntFunction<VertexConsumer> consumerProvider = index ->
             consumers.computeIfAbsent(index, textureIndex -> {
                 ResourceLocation location = textures.require(textureIndex);
-
                 RenderType renderType = Objects.requireNonNull(
-                    renderTypes.apply(textureIndex, location),
-                    "RenderType factory returned null for texture " +
-                        textureIndex
+                    renderTypes.apply(textureIndex, location)
                 );
-
                 return buffers.getBuffer(renderType);
             });
 
@@ -113,7 +103,8 @@ public final class BlockbenchModelRenderer {
             poseStack,
             consumerProvider,
             packedLight,
-            packedOverlay
+            packedOverlay,
+            null
         );
     }
 
@@ -124,16 +115,17 @@ public final class BlockbenchModelRenderer {
         int packedLight,
         int packedOverlay
     ) {
-        Objects.requireNonNull(geometry, "Geometry cannot be null.");
-        Objects.requireNonNull(poseStack, "PoseStack cannot be null.");
-        Objects.requireNonNull(consumers, "Consumer provider cannot be null.");
+        Objects.requireNonNull(geometry);
+        Objects.requireNonNull(poseStack);
+        Objects.requireNonNull(consumers);
 
         renderTriangles(
             geometry.triangles(),
             poseStack,
             consumers,
             packedLight,
-            packedOverlay
+            packedOverlay,
+            null
         );
     }
 
@@ -144,7 +136,7 @@ public final class BlockbenchModelRenderer {
         int packedLight,
         int packedOverlay
     ) {
-        Objects.requireNonNull(consumer, "VertexConsumer cannot be null.");
+        Objects.requireNonNull(consumer);
 
         render(
             geometry,
@@ -173,94 +165,11 @@ public final class BlockbenchModelRenderer {
             poseStack,
             textures,
             buffers,
-            (index, location) ->
-                doubleSided
-                    ? RenderType.entityCutoutNoCull(location)
-                    : RenderType.entityCutout(location),
-            packedLight,
-            packedOverlay
-        );
-    }
-
-    public static void render(
-        ModelGeometryHierarchy geometry,
-        PoseStack poseStack,
-        ModelTextureRegistration textures,
-        MultiBufferSource buffers,
-        BiFunction<Integer, ResourceLocation, RenderType> renderTypes,
-        int packedLight,
-        int packedOverlay
-    ) {
-        Objects.requireNonNull(geometry, "Geometry cannot be null.");
-        Objects.requireNonNull(poseStack, "PoseStack cannot be null.");
-        Objects.requireNonNull(textures, "Textures cannot be null.");
-        Objects.requireNonNull(buffers, "Buffer source cannot be null.");
-        Objects.requireNonNull(
-            renderTypes,
-            "Render type factory cannot be null."
-        );
-
-        Map<Integer, VertexConsumer> consumers = new HashMap<>();
-
-        IntFunction<VertexConsumer> consumerProvider = index ->
-            consumers.computeIfAbsent(index, textureIndex -> {
-                ResourceLocation location = textures.require(textureIndex);
-
-                RenderType renderType = Objects.requireNonNull(
-                    renderTypes.apply(textureIndex, location),
-                    "RenderType factory returned null for texture " +
-                        textureIndex
-                );
-
-                return buffers.getBuffer(renderType);
-            });
-
-        renderHierarchy(
-            geometry,
-            poseStack,
-            consumerProvider,
+            doubleSided,
             Map.of(),
             packedLight,
-            packedOverlay
-        );
-    }
-
-    public static void render(
-        ModelGeometryHierarchy geometry,
-        PoseStack poseStack,
-        IntFunction<VertexConsumer> consumers,
-        int packedLight,
-        int packedOverlay
-    ) {
-        Objects.requireNonNull(geometry, "Geometry cannot be null.");
-        Objects.requireNonNull(poseStack, "PoseStack cannot be null.");
-        Objects.requireNonNull(consumers, "Consumer provider cannot be null.");
-
-        renderHierarchy(
-            geometry,
-            poseStack,
-            consumers,
-            Map.of(),
-            packedLight,
-            packedOverlay
-        );
-    }
-
-    public static void render(
-        ModelGeometryHierarchy geometry,
-        PoseStack poseStack,
-        VertexConsumer consumer,
-        int packedLight,
-        int packedOverlay
-    ) {
-        Objects.requireNonNull(consumer, "VertexConsumer cannot be null.");
-
-        render(
-            geometry,
-            poseStack,
-            ignored -> consumer,
-            packedLight,
-            packedOverlay
+            packedOverlay,
+            null
         );
     }
 
@@ -274,23 +183,16 @@ public final class BlockbenchModelRenderer {
         int packedLight,
         int packedOverlay
     ) {
-        Objects.requireNonNull(
-            animations,
-            "Animation transforms cannot be null."
-        );
-
         render(
             geometry,
             poseStack,
             textures,
             buffers,
-            (index, location) ->
-                doubleSided
-                    ? RenderType.entityCutoutNoCull(location)
-                    : RenderType.entityCutout(location),
+            doubleSided,
             animations,
             packedLight,
-            packedOverlay
+            packedOverlay,
+            null
         );
     }
 
@@ -299,23 +201,17 @@ public final class BlockbenchModelRenderer {
         PoseStack poseStack,
         ModelTextureRegistration textures,
         MultiBufferSource buffers,
-        BiFunction<Integer, ResourceLocation, RenderType> renderTypes,
+        boolean doubleSided,
         Map<String, AnimationTransform> animations,
         int packedLight,
-        int packedOverlay
+        int packedOverlay,
+        ModelLightingContext lightingContext
     ) {
-        Objects.requireNonNull(geometry, "Geometry cannot be null.");
-        Objects.requireNonNull(poseStack, "PoseStack cannot be null.");
-        Objects.requireNonNull(textures, "Textures cannot be null.");
-        Objects.requireNonNull(buffers, "Buffer source cannot be null.");
-        Objects.requireNonNull(
-            renderTypes,
-            "Render type factory cannot be null."
-        );
-        Objects.requireNonNull(
-            animations,
-            "Animation transforms cannot be null."
-        );
+        Objects.requireNonNull(geometry);
+        Objects.requireNonNull(poseStack);
+        Objects.requireNonNull(textures);
+        Objects.requireNonNull(buffers);
+        Objects.requireNonNull(animations);
 
         Map<Integer, VertexConsumer> consumers = new HashMap<>();
 
@@ -323,11 +219,9 @@ public final class BlockbenchModelRenderer {
             consumers.computeIfAbsent(index, textureIndex -> {
                 ResourceLocation location = textures.require(textureIndex);
 
-                RenderType renderType = Objects.requireNonNull(
-                    renderTypes.apply(textureIndex, location),
-                    "RenderType factory returned null for texture " +
-                        textureIndex
-                );
+                RenderType renderType = doubleSided
+                    ? RenderType.entityCutoutNoCull(location)
+                    : RenderType.entityCutout(location);
 
                 return buffers.getBuffer(renderType);
             });
@@ -337,6 +231,47 @@ public final class BlockbenchModelRenderer {
             poseStack,
             consumerProvider,
             animations,
+            packedLight,
+            packedOverlay,
+            lightingContext
+        );
+    }
+
+    public static void render(
+        ModelGeometryHierarchy geometry,
+        PoseStack poseStack,
+        IntFunction<VertexConsumer> consumers,
+        int packedLight,
+        int packedOverlay
+    ) {
+        Objects.requireNonNull(geometry);
+        Objects.requireNonNull(poseStack);
+        Objects.requireNonNull(consumers);
+
+        renderHierarchy(
+            geometry,
+            poseStack,
+            consumers,
+            Map.of(),
+            packedLight,
+            packedOverlay,
+            null
+        );
+    }
+
+    public static void render(
+        ModelGeometryHierarchy geometry,
+        PoseStack poseStack,
+        VertexConsumer consumer,
+        int packedLight,
+        int packedOverlay
+    ) {
+        Objects.requireNonNull(consumer);
+
+        render(
+            geometry,
+            poseStack,
+            ignored -> consumer,
             packedLight,
             packedOverlay
         );
@@ -348,14 +283,16 @@ public final class BlockbenchModelRenderer {
         IntFunction<VertexConsumer> consumers,
         Map<String, AnimationTransform> animations,
         int packedLight,
-        int packedOverlay
+        int packedOverlay,
+        ModelLightingContext lightingContext
     ) {
         renderTriangles(
             geometry.rootTriangles(),
             poseStack,
             consumers,
             packedLight,
-            packedOverlay
+            packedOverlay,
+            lightingContext
         );
 
         for (ModelGeometryNode root : geometry.roots()) {
@@ -365,7 +302,8 @@ public final class BlockbenchModelRenderer {
                 consumers,
                 animations,
                 packedLight,
-                packedOverlay
+                packedOverlay,
+                lightingContext
             );
         }
     }
@@ -376,7 +314,8 @@ public final class BlockbenchModelRenderer {
         IntFunction<VertexConsumer> consumers,
         Map<String, AnimationTransform> animations,
         int packedLight,
-        int packedOverlay
+        int packedOverlay,
+        ModelLightingContext lightingContext
     ) {
         poseStack.pushPose();
 
@@ -388,7 +327,8 @@ public final class BlockbenchModelRenderer {
                 poseStack,
                 consumers,
                 packedLight,
-                packedOverlay
+                packedOverlay,
+                lightingContext
             );
 
             for (ModelGeometryNode child : node.children()) {
@@ -398,7 +338,8 @@ public final class BlockbenchModelRenderer {
                     consumers,
                     animations,
                     packedLight,
-                    packedOverlay
+                    packedOverlay,
+                    lightingContext
                 );
             }
         } finally {
@@ -409,6 +350,7 @@ public final class BlockbenchModelRenderer {
     // ---------------------------------------------------------------------
     // Animation transforms
     // ---------------------------------------------------------------------
+
     private static void applyNodeTransform(
         ModelGeometryNode node,
         PoseStack poseStack,
@@ -433,14 +375,12 @@ public final class BlockbenchModelRenderer {
 
         float units = BLOCKBENCH_UNITS_PER_BLOCK;
 
-        // 1. Move to bone pivot in parent space + apply local bone translation
         poseStack.translate(
             origin.x() / units,
             origin.y() / units,
             origin.z() / units
         );
 
-        // 2. Apply bone rotation (local X -> Y -> Z via post-multiplication)
         poseStack.mulPose(
             Axis.ZP.rotationDegrees(baseRotation.z() + animatedRotation.z())
         );
@@ -451,15 +391,14 @@ public final class BlockbenchModelRenderer {
             Axis.XP.rotationDegrees(baseRotation.x() + animatedRotation.x())
         );
 
-        // 3. Apply bone position offset in the bone's rotated frame
         poseStack.translate(
             position.x() / units,
             position.y() / units,
             position.z() / units
         );
 
-        // 4. Scale around pivot, then return from pivot
         poseStack.scale(scale.x(), scale.y(), scale.z());
+
         poseStack.translate(
             -origin.x() / units,
             -origin.y() / units,
@@ -476,15 +415,14 @@ public final class BlockbenchModelRenderer {
         PoseStack poseStack,
         IntFunction<VertexConsumer> consumers,
         int packedLight,
-        int packedOverlay
+        int packedOverlay,
+        ModelLightingContext lightingContext
     ) {
         PoseStack.Pose pose = poseStack.last();
 
         for (ModelTriangle triangle : triangles) {
             VertexConsumer consumer = Objects.requireNonNull(
-                consumers.apply(triangle.texture()),
-                "No VertexConsumer supplied for texture index " +
-                    triangle.texture()
+                consumers.apply(triangle.texture())
             );
 
             renderTriangle(
@@ -492,29 +430,29 @@ public final class BlockbenchModelRenderer {
                 pose,
                 consumer,
                 packedLight,
-                packedOverlay
+                packedOverlay,
+                lightingContext
             );
         }
     }
 
-    /**
-     * Minecraft's entity cutout render types use quad vertices.
-     *
-     * A triangle is submitted as a degenerate quad:
-     * v0, v1, v2, v2.
-     *
-     * The duplicated final vertex creates a zero-area second triangle,
-     * leaving the intended triangle visible.
-     */
     private static void renderTriangle(
         ModelTriangle triangle,
         PoseStack.Pose pose,
         VertexConsumer consumer,
         int packedLight,
-        int packedOverlay
+        int packedOverlay,
+        ModelLightingContext lightingContext
     ) {
         for (ModelVertex vertex : triangle.vertices()) {
-            renderVertex(vertex, pose, consumer, packedLight, packedOverlay);
+            renderVertex(
+                vertex,
+                pose,
+                consumer,
+                packedLight,
+                packedOverlay,
+                lightingContext
+            );
         }
 
         renderVertex(
@@ -522,7 +460,8 @@ public final class BlockbenchModelRenderer {
             pose,
             consumer,
             packedLight,
-            packedOverlay
+            packedOverlay,
+            lightingContext
         );
     }
 
@@ -531,10 +470,16 @@ public final class BlockbenchModelRenderer {
         PoseStack.Pose pose,
         VertexConsumer consumer,
         int packedLight,
-        int packedOverlay
+        int packedOverlay,
+        ModelLightingContext lightingContext
     ) {
         ModelVector3 position = vertex.position();
         ModelVector3 normal = vertex.normal();
+
+        int vertexLight =
+            lightingContext != null
+                ? lightingContext.getPackedLight(pose, position)
+                : packedLight;
 
         consumer
             .addVertex(
@@ -546,7 +491,7 @@ public final class BlockbenchModelRenderer {
             .setColor(1.0f, 1.0f, 1.0f, 1.0f)
             .setUv(vertex.u(), vertex.v())
             .setOverlay(packedOverlay)
-            .setLight(packedLight)
+            .setLight(vertexLight)
             .setNormal(pose, normal.x(), normal.y(), normal.z());
     }
 }

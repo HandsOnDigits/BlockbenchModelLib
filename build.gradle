@@ -84,4 +84,8 @@ publishing {
             artifact tasks.named('combinedJar')
         }
     }
+
+    repositories {
+        mavenLocal()
+    }
 }
